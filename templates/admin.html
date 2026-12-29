@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Конструктор реквизитов</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:20px}
+.c{max-width:900px;margin:0 auto}
+h1{font-size:24px;margin-bottom:20px;color:#1a1a1a}
+.box{background:#fff;border-radius:12px;padding:24px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+h2{font-size:18px;margin-bottom:16px;color:#333}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg{display:flex;flex-direction:column}
+.fg.w{grid-column:1/-1}
+label{font-size:13px;color:#666;margin-bottom:4px}
+input,select{padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;width:100%}
+input:focus,select:focus{outline:none;border-color:#2e86c1}
+.btn{padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;text-decoration:none;display:inline-block}
+.bp{background:#2e86c1;color:#fff}.bp:hover{background:#1a5276}
+.bd{background:#e74c3c;color:#fff;font-size:12px;padding:6px 12px}
+.bs{font-size:12px;padding:6px 12px;background:#eee;color:#333}
+.bs:hover{background:#ddd}
+.acts{display:flex;gap:8px;margin-top:16px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eee;font-size:13px}
+th{color:#888;font-weight:500;font-size:12px;text-transform:uppercase}
+.lnk{color:#2e86c1;text-decoration:none;word-break:break-all}
+.lnk:hover{text-decoration:underline}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.on{background:#27ae60}.off{background:#e74c3c}
+.cl{cursor:pointer;color:#2e86c1;border:none;background:none;font-size:14px}
+.empty{color:#888;text-align:center;padding:20px}
+details{margin-top:16px;border-top:1px solid #eee;padding-top:14px}
+summary{cursor:pointer;font-size:14px;font-weight:600;color:#555;margin-bottom:12px}
+summary:hover{color:#333}
+.hint{font-size:11px;color:#999;margin-top:2px}
+.img-up{display:flex;align-items:center;gap:8px;margin-top:4px}
+.img-up input[type=file]{font-size:12px;max-width:200px}
+.img-prev{width:40px;height:40px;border-radius:8px;object-fit:contain;border:1px solid #ddd;display:none}
+@media(max-width:600px){.g{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="c">
+  <h1>Конструктор реквизитов</h1>
+
+  <div class="box">
+    <h2 id="ft">Новая страница</h2>
+    {% if presets %}
+    <div style="margin-bottom:16px">
+      <label style="font-size:13px;color:#666;margin-bottom:4px;display:block">Загрузить из шаблона</label>
+      <select id="presetSel" onchange="applyPreset()" style="padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;width:100%">
+        <option value="">— Без шаблона —</option>
+        {% for t in presets %}
+        <option value="{{ t.id }}">{{ t.name }}{% if t.bank %} ({{ t.bank }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <form id="pf" method="POST" action="/admin/{{ key }}/create">
+      <div class="g">
+        <div class="fg"><label>Банк</label><input name="bank" required placeholder="Pichincha"></div>
+        <div class="fg"><label>Имя получателя</label><input name="holder_name" required placeholder="Nombre Apellido"></div>
+        <div class="fg"><label>Тип счёта</label>
+          <select name="account_type">
+            <option value="ahorros">Ahorros (Сберегательный)</option>
+            <option value="corriente">Corriente (Текущий)</option>
+          </select>
+        </div>
+        <div class="fg"><label>Номер счёта</label><input name="account_number" required placeholder="2213634596"></div>
+        <div class="fg"><label>C&eacute;dula</label><input name="id_number" placeholder="0958374076"></div>
+        <div class="fg"><label>Сумма</label><input name="amount" type="number" step="0.01" required placeholder="50.00"></div>
+        <div class="fg"><label>Валюта</label>
+          <select name="currency">
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (&euro;)</option>
+          </select>
+        </div>
+        <div class="fg w"><label>Описание</label><input name="description" value="Pago" placeholder="Описание платежа"></div>
+      </div>
+
+      <details id="branding">
+        <summary>Брендинг и оформление</summary>
+        <div class="g">
+          <div class="fg"><label>Лого в шапке</label><input name="header_logo" placeholder="https://example.com/logo.png"><div class="img-up"><input type="file" accept="image/*" onchange="upImg(this,'header_logo')"><img class="img-prev" data-for="header_logo"></div><div class="hint">Круглое изображение, 44x44px</div></div>
+          <div class="fg"><label>Текст слева в шапке</label><input name="header_left" placeholder="Название компании"></div>
+          <div class="fg w"><label>Текст справа в шапке</label><input name="header_right" placeholder="Confirmaci&oacute;n de Pago"></div>
+          <div class="fg"><label>Текст кнопки</label><input name="button_text" placeholder="ENVIAR COMPROBANTE"><div class="hint">Пусто = кнопка скрыта</div></div>
+          <div class="fg"><label>Ссылка кнопки</label><input name="button_link" placeholder="https://t.me/username"></div>
+          <div class="fg"><label>Лого футера</label><input name="footer_logo" placeholder="https://..."><div class="img-up"><input type="file" accept="image/*" onchange="upImg(this,'footer_logo')"><img class="img-prev" data-for="footer_logo"></div></div>
+          <div class="fg"><label>Текст футера</label><input name="footer_text" placeholder="PAGO SEGURO"></div>
+          <div class="fg"><label>Лого футера 2</label><input name="footer_logo2" placeholder="https://..."><div class="img-up"><input type="file" accept="image/*" onchange="upImg(this,'footer_logo2')"><img class="img-prev" data-for="footer_logo2"></div></div>
+        </div>
+      </details>
+
+      <div class="acts">
+        <button type="submit" class="btn bp" id="sb">Создать</button>
+        <button type="button" class="btn" id="cn" onclick="rf()" style="display:none">Отмена</button>
+        <button type="button" class="btn" style="background:#8e44ad;color:#fff;margin-left:auto" onclick="saveAsPreset()">Сохранить как шаблон</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Шаблоны -->
+  <div class="box">
+    <h2>Шаблоны ({{ presets|length }})</h2>
+    {% if presets %}
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Название</th><th>Банк</th><th>Получатель</th><th>Действия</th></tr></thead>
+      <tbody>
+      {% for t in presets %}
+      <tr>
+        <td><strong>{{ t.name }}</strong></td>
+        <td>{{ t.bank }}</td>
+        <td>{{ t.holder_name }}</td>
+        <td style="white-space:nowrap">
+          <button class="btn bs" onclick="edPreset({{ t.id }})">Edit</button>
+          <form method="POST" action="/admin/{{ key }}/preset/delete/{{ t.id }}" style="display:inline"
+                onsubmit="return confirm('Удалить шаблон?')">
+            <button class="btn bd">Del</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="empty">Нет шаблонов. Заполните форму выше и нажмите «Сохранить как шаблон».</p>
+    {% endif %}
+
+    <!-- Форма редактирования шаблона (скрытая) -->
+    <div id="presetEditor" style="display:none;margin-top:16px;border-top:1px solid #eee;padding-top:16px">
+      <h3 style="font-size:16px;margin-bottom:12px" id="peft">Редактировать шаблон</h3>
+      <form id="pef" method="POST">
+        <div class="g">
+          <div class="fg w"><label>Название шаблона</label><input name="name" required placeholder="Nequi — Juan"></div>
+          <div class="fg"><label>Банк</label><input name="bank" placeholder="Pichincha"></div>
+          <div class="fg"><label>Имя получателя</label><input name="holder_name" placeholder="Nombre Apellido"></div>
+          <div class="fg"><label>Тип счёта</label>
+            <select name="account_type">
+              <option value="ahorros">Ahorros</option>
+              <option value="corriente">Corriente</option>
+            </select>
+          </div>
+          <div class="fg"><label>Номер счёта</label><input name="account_number" placeholder="2213634596"></div>
+          <div class="fg"><label>Cédula</label><input name="id_number" placeholder="0958374076"></div>
+          <div class="fg"><label>Валюта</label>
+            <select name="currency">
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+            </select>
+          </div>
+          <div class="fg w"><label>Описание</label><input name="description" placeholder="Pago"></div>
+        </div>
+        <details>
+          <summary>Брендинг</summary>
+          <div class="g">
+            <div class="fg"><label>Лого в шапке</label><input name="header_logo"><div class="img-up"><input type="file" accept="image/*" onchange="upImg(this,'header_logo','pef')"><img class="img-prev" data-for="p_header_logo"></div></div>
+            <div class="fg"><label>Текст слева</label><input name="header_left"></div>
+            <div class="fg w"><label>Текст справа</label><input name="header_right"></div>
+            <div class="fg"><label>Текст кнопки</label><input name="button_text"></div>
+            <div class="fg"><label>Ссылка кнопки</label><input name="button_link"></div>
+            <div class="fg"><label>Лого футера</label><input name="footer_logo"><div class="img-up"><input type="file" accept="image/*" onchange="upImg(this,'footer_logo','pef')"><img class="img-prev" data-for="p_footer_logo"></div></div>
+            <div class="fg"><label>Текст футера</label><input name="footer_text"></div>
+            <div class="fg"><label>Лого футера 2</label><input name="footer_logo2"><div class="img-up"><input type="file" accept="image/*" onchange="upImg(this,'footer_logo2','pef')"><img class="img-prev" data-for="p_footer_logo2"></div></div>
+          </div>
+        </details>
+        <div class="acts">
+          <button type="submit" class="btn bp">Сохранить</button>
+          <button type="button" class="btn" onclick="document.getElementById('presetEditor').style.display='none'">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>Страницы ({{ pages|length }})</h2>
+    {% if pages %}
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th></th><th>Получатель</th><th>Банк</th><th>Сумма</th><th>Ссылка</th><th>Действия</th></tr></thead>
+      <tbody>
+      {% for p in pages %}
+      <tr>
+        <td><span class="dot {{ 'on' if p.is_active else 'off' }}"></span></td>
+        <td>{{ p.holder_name }}</td>
+        <td>{{ p.bank }}</td>
+        <td>{{ "%.2f"|format(p.amount) }} {{ p.currency }}</td>
+        <td>
+          <a href="/p/{{ p.slug }}" target="_blank" class="lnk">/p/{{ p.slug }}</a>
+          <button class="cl" onclick="navigator.clipboard.writeText('{{ base_url }}/p/{{ p.slug }}');this.textContent='OK';setTimeout(()=>this.textContent='&#128203;',1000)" title="Копировать">&#128203;</button>
+        </td>
+        <td style="white-space:nowrap">
+          <button class="btn bs" onclick="ed({{ p.id }})">Edit</button>
+          <form method="POST" action="/admin/{{ key }}/toggle/{{ p.id }}" style="display:inline">
+            <button class="btn bs">{{ 'Off' if p.is_active else 'On' }}</button>
+          </form>
+          <form method="POST" action="/admin/{{ key }}/delete/{{ p.id }}" style="display:inline"
+                onsubmit="return confirm('Удалить?')">
+            <button class="btn bd">Del</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="empty">Нет страниц. Создайте первую.</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+var P={{ pages|tojson }};
+var T={{ presets|tojson }};
+var FILL=['bank','holder_name','account_type','account_number','id_number','currency','description',
+  'header_logo','header_left','header_right','button_text','button_link','footer_logo','footer_text','footer_logo2'];
+
+function _fill(f,d,keys){
+  keys.forEach(function(k){if(f[k])f[k].value=d[k]||''});
+}
+function ed(id){
+  var p=P.find(x=>x.id===id),f=document.getElementById('pf');
+  f.action='/admin/{{ key }}/update/'+id;
+  _fill(f,p,FILL);f.amount.value=p.amount;
+  if(p.header_logo||p.header_left||p.button_text||p.footer_logo)
+    document.getElementById('branding').open=true;
+  document.getElementById('ft').textContent='Редактировать';
+  document.getElementById('sb').textContent='Сохранить';
+  document.getElementById('cn').style.display='';
+  f.scrollIntoView({behavior:'smooth'});
+}
+function rf(){
+  var f=document.getElementById('pf');
+  f.action='/admin/{{ key }}/create';f.reset();
+  var s=document.getElementById('presetSel');if(s)s.value='';
+  document.getElementById('ft').textContent='Новая страница';
+  document.getElementById('sb').textContent='Создать';
+  document.getElementById('cn').style.display='none';
+  document.getElementById('branding').open=false;
+}
+function applyPreset(){
+  var sel=document.getElementById('presetSel'),f=document.getElementById('pf');
+  if(!sel.value){return}
+  var t=T.find(x=>x.id===parseInt(sel.value));
+  if(!t)return;
+  _fill(f,t,FILL);
+  if(t.header_logo||t.header_left||t.button_text||t.footer_logo)
+    document.getElementById('branding').open=true;
+}
+function saveAsPreset(){
+  var name=prompt('Название шаблона:');
+  if(!name||!name.trim())return;
+  var f=document.getElementById('pef');
+  f.action='/admin/{{ key }}/preset/create';
+  var src=document.getElementById('pf');
+  _fill(f,{name:name.trim()},['name']);
+  FILL.forEach(function(k){if(f[k]&&src[k])f[k].value=src[k].value});
+  f.submit();
+}
+function edPreset(id){
+  var t=T.find(x=>x.id===id),el=document.getElementById('presetEditor'),f=document.getElementById('pef');
+  f.action='/admin/{{ key }}/preset/update/'+id;
+  f.name.value=t.name;
+  _fill(f,t,FILL);
+  el.style.display='';
+  el.scrollIntoView({behavior:'smooth'});
+  ['header_logo','footer_logo','footer_logo2'].forEach(function(k){
+    showPrev('p_'+k,t[k]||'');
+  });
+}
+function upImg(input,field,formId){
+  var file=input.files[0];if(!file)return;
+  var fd=new FormData();fd.append('file',file);
+  fetch('/admin/{{ key }}/upload',{method:'POST',body:fd})
+    .then(function(r){if(!r.ok)throw r;return r.json()})
+    .then(function(d){
+      var f=document.getElementById(formId||'pf');
+      f[field].value=d.url;
+      var prefix=formId==='pef'?'p_':'';
+      showPrev(prefix+field,d.url);
+    })
+    .catch(function(){alert('Ошибка загрузки')});
+}
+function showPrev(key,url){
+  var img=document.querySelector('.img-prev[data-for="'+key+'"]');
+  if(!img)return;
+  if(url){img.src=url;img.style.display=''}else{img.style.display='none'}
+}
+document.getElementById('pf').addEventListener('input',function(e){
+  if(['header_logo','footer_logo','footer_logo2'].indexOf(e.target.name)>=0)
+    showPrev(e.target.name,e.target.value);
+});
+(function(){
+  ['header_logo','footer_logo','footer_logo2'].forEach(function(k){
+    var v=document.getElementById('pf')[k];if(v&&v.value)showPrev(k,v.value);
+  });
+})();
+</script>
+</body>
+</html>
