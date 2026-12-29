@@ -71,7 +71,68 @@ async def init_db():
                 footer_logo2 TEXT DEFAULT ''
             )
         """)
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS bot_admins (
+                user_id INTEGER PRIMARY KEY,
+                username TEXT DEFAULT '',
+                added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS access_codes (
+                code TEXT PRIMARY KEY,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                used_by INTEGER,
+                used_at TIMESTAMP
+            )
+        """)
         await conn.commit()
+
+
+async def add_admin(user_id: int, username: str = "") -> None:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        await conn.execute(
+            "INSERT INTO bot_admins (user_id, username) VALUES (?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET username = excluded.username",
+            (user_id, username),
+        )
+        await conn.commit()
+
+
+async def remove_admin(user_id: int) -> None:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        await conn.execute("DELETE FROM bot_admins WHERE user_id = ?", (user_id,))
+        await conn.commit()
+
+
+async def is_admin(user_id: int) -> bool:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        async with conn.execute("SELECT 1 FROM bot_admins WHERE user_id = ?", (user_id,)) as cur:
+            return await cur.fetchone() is not None
+
+
+async def list_admins() -> list[dict]:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        conn.row_factory = aiosqlite.Row
+        async with conn.execute("SELECT * FROM bot_admins ORDER BY added_at") as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def create_code(code: str) -> None:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        await conn.execute("INSERT INTO access_codes (code) VALUES (?)", (code,))
+        await conn.commit()
+
+
+async def redeem_code(code: str, user_id: int) -> bool:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        cur = await conn.execute(
+            "UPDATE access_codes SET used_by = ?, used_at = CURRENT_TIMESTAMP "
+            "WHERE code = ? AND used_by IS NULL",
+            (user_id, code),
+        )
+        await conn.commit()
+        return cur.rowcount > 0
 
 
 async def create_preset(data: dict) -> dict:
