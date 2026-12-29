@@ -44,7 +44,10 @@ summary:hover{color:#333}
 </head>
 <body>
 <div class="c">
-  <h1>Конструктор реквизитов</h1>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+    <h1 style="margin:0">Конструктор реквизитов</h1>
+    <a href="/logout" class="btn" style="background:#e74c3c;color:#fff;font-size:13px;padding:8px 16px">Выйти</a>
+  </div>
 
   <div class="box">
     <h2 id="ft">Новая страница</h2>
@@ -59,7 +62,7 @@ summary:hover{color:#333}
       </select>
     </div>
     {% endif %}
-    <form id="pf" method="POST" action="/admin/{{ key }}/create">
+    <form id="pf" method="POST" action="/admin/create">
       <div class="g">
         <div class="fg"><label>Банк</label><input name="bank" required placeholder="Pichincha"></div>
         <div class="fg"><label>Имя получателя</label><input name="holder_name" required placeholder="Nombre Apellido"></div>
@@ -118,7 +121,7 @@ summary:hover{color:#333}
         <td>{{ t.holder_name }}</td>
         <td style="white-space:nowrap">
           <button class="btn bs" onclick="edPreset({{ t.id }})">Edit</button>
-          <form method="POST" action="/admin/{{ key }}/preset/delete/{{ t.id }}" style="display:inline"
+          <form method="POST" action="/admin/preset/delete/{{ t.id }}" style="display:inline"
                 onsubmit="return confirm('Удалить шаблон?')">
             <button class="btn bd">Del</button>
           </form>
@@ -196,10 +199,10 @@ summary:hover{color:#333}
         </td>
         <td style="white-space:nowrap">
           <button class="btn bs" onclick="ed({{ p.id }})">Edit</button>
-          <form method="POST" action="/admin/{{ key }}/toggle/{{ p.id }}" style="display:inline">
+          <form method="POST" action="/admin/toggle/{{ p.id }}" style="display:inline">
             <button class="btn bs">{{ 'Off' if p.is_active else 'On' }}</button>
           </form>
-          <form method="POST" action="/admin/{{ key }}/delete/{{ p.id }}" style="display:inline"
+          <form method="POST" action="/admin/delete/{{ p.id }}" style="display:inline"
                 onsubmit="return confirm('Удалить?')">
             <button class="btn bd">Del</button>
           </form>
@@ -226,7 +229,7 @@ function _fill(f,d,keys){
 }
 function ed(id){
   var p=P.find(x=>x.id===id),f=document.getElementById('pf');
-  f.action='/admin/{{ key }}/update/'+id;
+  f.action='/admin/update/'+id;
   _fill(f,p,FILL);f.amount.value=p.amount;
   if(p.header_logo||p.header_left||p.button_text||p.footer_logo)
     document.getElementById('branding').open=true;
@@ -237,7 +240,7 @@ function ed(id){
 }
 function rf(){
   var f=document.getElementById('pf');
-  f.action='/admin/{{ key }}/create';f.reset();
+  f.action='/admin/create';f.reset();
   var s=document.getElementById('presetSel');if(s)s.value='';
   document.getElementById('ft').textContent='Новая страница';
   document.getElementById('sb').textContent='Создать';
@@ -257,7 +260,7 @@ function saveAsPreset(){
   var name=prompt('Название шаблона:');
   if(!name||!name.trim())return;
   var f=document.getElementById('pef');
-  f.action='/admin/{{ key }}/preset/create';
+  f.action='/admin/preset/create';
   var src=document.getElementById('pf');
   _fill(f,{name:name.trim()},['name']);
   FILL.forEach(function(k){if(f[k]&&src[k])f[k].value=src[k].value});
@@ -265,7 +268,7 @@ function saveAsPreset(){
 }
 function edPreset(id){
   var t=T.find(x=>x.id===id),el=document.getElementById('presetEditor'),f=document.getElementById('pef');
-  f.action='/admin/{{ key }}/preset/update/'+id;
+  f.action='/admin/preset/update/'+id;
   f.name.value=t.name;
   _fill(f,t,FILL);
   el.style.display='';
@@ -277,7 +280,7 @@ function edPreset(id){
 function upImg(input,field,formId){
   var file=input.files[0];if(!file)return;
   var fd=new FormData();fd.append('file',file);
-  fetch('/admin/{{ key }}/upload',{method:'POST',body:fd})
+  fetch('/admin/upload',{method:'POST',body:fd})
     .then(function(r){if(!r.ok)throw r;return r.json()})
     .then(function(d){
       var f=document.getElementById(formId||'pf');

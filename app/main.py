@@ -4,7 +4,7 @@ import string
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, HTTPException, UploadFile
+from fastapi import FastAPI, Request, HTTPException, UploadFile, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -12,6 +12,8 @@ from pydantic import BaseModel
 
 from . import database as db
 
+ADMIN_USER = os.getenv("ADMIN_USER", "admin")
+ADMIN_PASS = os.getenv("ADMIN_PASS", "admin")
 ADMIN_KEY = os.getenv("ADMIN_KEY", "change-me")
 BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "data/uploads")
@@ -19,12 +21,20 @@ REQUIRED = {"bank", "holder_name", "account_number", "amount"}
 ALLOWED_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
+_sessions: set[str] = set()
+
 
 def _slug(n=6):
     return "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(n))
 
 
-def _check(key: str):
+def _auth(request: Request):
+    token = request.cookies.get("session")
+    if not token or token not in _sessions:
+        raise HTTPException(302, headers={"Location": "/login"})
+
+
+def _check_api(key: str):
     if not secrets.compare_digest(key, ADMIN_KEY):
         raise HTTPException(403)
 
@@ -58,6 +68,8 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
 
+# --- Public ---
+
 @app.get("/p/{slug}", response_class=HTMLResponse)
 async def payment_page(request: Request, slug: str):
     page = await db.get_page(slug)
@@ -66,56 +78,89 @@ async def payment_page(request: Request, slug: str):
     return templates.TemplateResponse("payment.html", {"request": request, "p": page})
 
 
-@app.get("/admin/{key}", response_class=HTMLResponse)
-async def admin_panel(request: Request, key: str):
-    _check(key)
+# --- Auth ---
+
+@app.get("/login", response_class=HTMLResponse)
+async def login_page(request: Request):
+    return templates.TemplateResponse("login.html", {"request": request, "error": ""})
+
+
+@app.post("/login")
+async def login_submit(request: Request):
+    form = await request.form()
+    user = form.get("username", "")
+    pw = form.get("password", "")
+    if secrets.compare_digest(user, ADMIN_USER) and secrets.compare_digest(pw, ADMIN_PASS):
+        token = secrets.token_hex(32)
+        _sessions.add(token)
+        resp = RedirectResponse("/admin", 303)
+        resp.set_cookie("session", token, httponly=True, samesite="lax", max_age=86400)
+        return resp
+    return templates.TemplateResponse("login.html", {"request": request, "error": "Неверный логин или пароль"})
+
+
+@app.get("/logout")
+async def logout(request: Request):
+    token = request.cookies.get("session")
+    if token:
+        _sessions.discard(token)
+    resp = RedirectResponse("/login", 303)
+    resp.delete_cookie("session")
+    return resp
+
+
+# --- Admin (cookie auth) ---
+
+@app.get("/admin", response_class=HTMLResponse)
+async def admin_panel(request: Request):
+    _auth(request)
     pages = await db.list_pages()
     presets = await db.list_presets()
     return templates.TemplateResponse("admin.html", {
         "request": request, "pages": pages, "presets": presets,
-        "key": key, "base_url": BASE_URL,
+        "base_url": BASE_URL,
     })
 
 
-@app.post("/admin/{key}/create")
-async def admin_create(key: str, request: Request):
-    _check(key)
+@app.post("/admin/create")
+async def admin_create(request: Request):
+    _auth(request)
     data = await _form(request)
     for r in REQUIRED:
         if r not in data:
             raise HTTPException(400, f"Missing: {r}")
     data["slug"] = _slug()
     await db.create_page(data)
-    return RedirectResponse(f"/admin/{key}", 303)
+    return RedirectResponse("/admin", 303)
 
 
-@app.post("/admin/{key}/update/{page_id}")
-async def admin_update(key: str, page_id: int, request: Request):
-    _check(key)
+@app.post("/admin/update/{page_id}")
+async def admin_update(page_id: int, request: Request):
+    _auth(request)
     data = await _form(request, skip_empty=False)
     await db.update_page(page_id, data)
-    return RedirectResponse(f"/admin/{key}", 303)
+    return RedirectResponse("/admin", 303)
 
 
-@app.post("/admin/{key}/delete/{page_id}")
-async def admin_delete(key: str, page_id: int):
-    _check(key)
+@app.post("/admin/delete/{page_id}")
+async def admin_delete(page_id: int, request: Request):
+    _auth(request)
     await db.delete_page(page_id)
-    return RedirectResponse(f"/admin/{key}", 303)
+    return RedirectResponse("/admin", 303)
 
 
-@app.post("/admin/{key}/toggle/{page_id}")
-async def admin_toggle(key: str, page_id: int):
-    _check(key)
+@app.post("/admin/toggle/{page_id}")
+async def admin_toggle(page_id: int, request: Request):
+    _auth(request)
     page = await db.get_page_by_id(page_id)
     if page:
         await db.update_page(page_id, {"is_active": 0 if page["is_active"] else 1})
-    return RedirectResponse(f"/admin/{key}", 303)
+    return RedirectResponse("/admin", 303)
 
 
-@app.post("/admin/{key}/preset/create")
-async def admin_preset_create(key: str, request: Request):
-    _check(key)
+@app.post("/admin/preset/create")
+async def admin_preset_create(request: Request):
+    _auth(request)
     raw = await request.form()
     data = {}
     for k in db.PRESET_FIELDS | {"name"}:
@@ -125,12 +170,12 @@ async def admin_preset_create(key: str, request: Request):
     if "name" not in data:
         raise HTTPException(400, "Missing: name")
     await db.create_preset(data)
-    return RedirectResponse(f"/admin/{key}", 303)
+    return RedirectResponse("/admin", 303)
 
 
-@app.post("/admin/{key}/preset/update/{preset_id}")
-async def admin_preset_update(key: str, preset_id: int, request: Request):
-    _check(key)
+@app.post("/admin/preset/update/{preset_id}")
+async def admin_preset_update(preset_id: int, request: Request):
+    _auth(request)
     raw = await request.form()
     data = {}
     for k in db.PRESET_FIELDS | {"name"}:
@@ -138,19 +183,19 @@ async def admin_preset_update(key: str, preset_id: int, request: Request):
         if v is not None:
             data[k] = v
     await db.update_preset(preset_id, data)
-    return RedirectResponse(f"/admin/{key}", 303)
+    return RedirectResponse("/admin", 303)
 
 
-@app.post("/admin/{key}/preset/delete/{preset_id}")
-async def admin_preset_delete(key: str, preset_id: int):
-    _check(key)
+@app.post("/admin/preset/delete/{preset_id}")
+async def admin_preset_delete(preset_id: int, request: Request):
+    _auth(request)
     await db.delete_preset(preset_id)
-    return RedirectResponse(f"/admin/{key}", 303)
+    return RedirectResponse("/admin", 303)
 
 
-@app.post("/admin/{key}/upload")
-async def admin_upload(key: str, file: UploadFile):
-    _check(key)
+@app.post("/admin/upload")
+async def admin_upload(request: Request, file: UploadFile):
+    _auth(request)
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in ALLOWED_EXT:
         raise HTTPException(400, "Только изображения: png, jpg, gif, webp, svg")
@@ -163,6 +208,8 @@ async def admin_upload(key: str, file: UploadFile):
         f.write(data)
     return {"url": f"/uploads/{name}"}
 
+
+# --- API (key auth, for bot) ---
 
 class PageIn(BaseModel):
     bank: str
@@ -177,7 +224,7 @@ class PageIn(BaseModel):
 
 @app.post("/api/pages")
 async def api_create(page: PageIn, key: str):
-    _check(key)
+    _check_api(key)
     slug = _slug()
     result = await db.create_page({"slug": slug, **page.model_dump()})
     return {"url": f"{BASE_URL}/p/{slug}", **result}
@@ -185,12 +232,12 @@ async def api_create(page: PageIn, key: str):
 
 @app.get("/api/pages")
 async def api_list(key: str):
-    _check(key)
+    _check_api(key)
     return await db.list_pages()
 
 
 @app.delete("/api/pages/{page_id}")
 async def api_delete(page_id: int, key: str):
-    _check(key)
+    _check_api(key)
     await db.delete_page(page_id)
     return {"ok": True}
