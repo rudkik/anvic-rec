@@ -11,7 +11,7 @@ ALLOWED_FIELDS = frozenset({
     "header_logo", "header_left", "header_right",
     "button_text", "button_link",
     "footer_logo", "footer_text", "footer_logo2",
-    "geo",
+    "geo", "alias", "cvu",
 })
 
 PRESET_FIELDS = ALLOWED_FIELDS - {"amount", "is_active"}
@@ -65,6 +65,8 @@ async def init_db():
             "footer_logo2 TEXT DEFAULT ''",
             "geo TEXT DEFAULT ''",
             "created_by INTEGER",
+            "alias TEXT DEFAULT ''",
+            "cvu TEXT DEFAULT ''",
         ]:
             try:
                 await conn.execute(f"ALTER TABLE pages ADD COLUMN {col}")
@@ -89,13 +91,20 @@ async def init_db():
                 button_link TEXT DEFAULT '',
                 footer_logo TEXT DEFAULT '',
                 footer_text TEXT DEFAULT '',
-                footer_logo2 TEXT DEFAULT ''
+                footer_logo2 TEXT DEFAULT '',
+                alias TEXT DEFAULT '',
+                cvu TEXT DEFAULT ''
             )
         """)
-        try:
-            await conn.execute("ALTER TABLE presets ADD COLUMN geo TEXT DEFAULT ''")
-        except Exception:
-            pass
+        for pcol in [
+            "geo TEXT DEFAULT ''",
+            "alias TEXT DEFAULT ''",
+            "cvu TEXT DEFAULT ''",
+        ]:
+            try:
+                await conn.execute(f"ALTER TABLE presets ADD COLUMN {pcol}")
+            except Exception:
+                pass
 
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS bot_admins (

@@ -64,7 +64,7 @@ summary:hover{color:#333}
     {% endif %}
     <form id="pf" method="POST" action="/admin/create">
       <div class="g">
-        <div class="fg"><label>Банк</label><input name="bank" required placeholder="Pichincha"></div>
+        <div class="fg"><label>Банк</label><input name="bank" placeholder="Pichincha"></div>
         <div class="fg"><label>Имя получателя</label><input name="holder_name" required placeholder="Nombre Apellido"></div>
         <div class="fg"><label>Тип счёта</label>
           <select name="account_type">
@@ -72,13 +72,16 @@ summary:hover{color:#333}
             <option value="corriente">Corriente (Текущий)</option>
           </select>
         </div>
-        <div class="fg"><label>Номер счёта</label><input name="account_number" required placeholder="2213634596"></div>
+        <div class="fg"><label>Номер счёта</label><input name="account_number" placeholder="2213634596"></div>
         <div class="fg"><label>C&eacute;dula</label><input name="id_number" placeholder="0958374076"></div>
+        <div class="fg"><label>Alias (AR)</label><input name="alias" placeholder="juan.perez.mp"></div>
+        <div class="fg"><label>CVU (AR)</label><input name="cvu" placeholder="0000003100012345678901"></div>
         <div class="fg"><label>Сумма</label><input name="amount" type="number" step="0.01" required placeholder="50.00"></div>
         <div class="fg"><label>Валюта</label>
           <select name="currency">
             <option value="USD">USD ($)</option>
             <option value="EUR">EUR (&euro;)</option>
+            <option value="ARS">ARS ($)</option>
           </select>
         </div>
         <div class="fg"><label>🌍 ГЕО</label>
@@ -159,10 +162,13 @@ summary:hover{color:#333}
           </div>
           <div class="fg"><label>Номер счёта</label><input name="account_number" placeholder="2213634596"></div>
           <div class="fg"><label>Cédula</label><input name="id_number" placeholder="0958374076"></div>
+          <div class="fg"><label>Alias (AR)</label><input name="alias" placeholder="juan.perez.mp"></div>
+          <div class="fg"><label>CVU (AR)</label><input name="cvu" placeholder="0000003100012345678901"></div>
           <div class="fg"><label>Валюта</label>
             <select name="currency">
               <option value="USD">USD ($)</option>
               <option value="EUR">EUR (€)</option>
+              <option value="ARS">ARS ($)</option>
             </select>
           </div>
           <div class="fg"><label>🌍 ГЕО</label>
@@ -238,7 +244,7 @@ summary:hover{color:#333}
 <script>
 var P={{ pages|tojson }};
 var T={{ presets|tojson }};
-var FILL=['bank','holder_name','account_type','account_number','id_number','currency','description','geo',
+var FILL=['bank','holder_name','account_type','account_number','id_number','alias','cvu','currency','description','geo',
   'header_logo','header_left','header_right','button_text','button_link','footer_logo','footer_text','footer_logo2'];
 
 function _fill(f,d,keys){

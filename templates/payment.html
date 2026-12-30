@@ -39,7 +39,6 @@ body{
   box-shadow:0 16px 45px rgba(15,23,42,.10);
 }
 
-/* Header */
 .topbar{
   min-height:74px;
   padding:13px 18px;
@@ -51,20 +50,19 @@ body{
   background:linear-gradient(135deg,var(--navy),var(--navy-2));
   color:#fff;
 }
-.topbar-left{display:flex;align-items:center;gap:11px;min-width:0}
-.topbar-logo{
+.brandline{display:flex;align-items:center;gap:11px;min-width:0}
+.top-logo-wrap{
   width:42px;height:42px;flex:0 0 42px;border-radius:13px;
   display:flex;align-items:center;justify-content:center;
   background:rgba(255,255,255,.96);overflow:hidden;
   box-shadow:inset 0 0 0 1px rgba(15,23,42,.06);
 }
-.topbar-logo img{width:100%;height:100%;object-fit:contain;padding:4px;display:block}
-.topbar-text{font-size:14px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.topbar-title{font-size:14px;font-weight:800;text-align:right;line-height:1.2}
+.top-logo-wrap img{width:100%;height:100%;object-fit:contain;padding:4px;display:block}
+.country-text{font-size:14px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page-title{font-size:14px;font-weight:800;text-align:right;line-height:1.2}
 .topbar-solo{justify-content:center}
-.topbar-solo .topbar-title{text-align:center;font-size:15px}
+.topbar-solo .page-title{text-align:center;font-size:15px}
 
-/* Secure bar */
 .securebar{
   min-height:74px;
   padding:11px 14px 11px 18px;
@@ -73,8 +71,10 @@ body{
   display:flex;align-items:center;justify-content:space-between;gap:14px;
   overflow:hidden;
 }
-.securebar-left{display:flex;align-items:center;gap:14px;min-width:0;flex:1}
-.securebar-title{font-size:11px;font-weight:900;letter-spacing:.08em;color:#12321c;white-space:nowrap}
+.secure-left{display:flex;align-items:center;gap:14px;min-width:0;flex:1}
+.secure-title{font-size:11px;font-weight:900;letter-spacing:.08em;color:#12321c;white-space:nowrap}
+.payment-media{width:min(330px,54vw);height:38px;overflow:hidden;display:flex;align-items:center;justify-content:flex-start;min-width:0}
+.payment-media img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform-origin:left center}
 .securebar-icons{height:38px;overflow:hidden;display:flex;align-items:center}
 .securebar-icons svg{flex-shrink:0;width:22px;height:22px;fill:#12321c}
 .securebar-pay{height:22px;object-fit:contain;flex-shrink:1;min-width:0;opacity:.9}
@@ -83,24 +83,24 @@ body{
   min-width:72px;text-align:center;box-shadow:0 5px 14px rgba(15,23,42,.11);font-variant-numeric:tabular-nums;
 }
 
-/* Card */
 .card{
   position:relative;overflow:hidden;
   background:rgba(255,255,255,.97);
   border-radius:24px;padding:30px 30px 24px;
 }
 .card:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#1d4ed8,#38bdf8,#22c55e)}
+.watermark{position:absolute;z-index:0;right:4%;bottom:150px;width:245px;height:245px;opacity:.055;pointer-events:none}
+.watermark img{width:100%;height:100%;object-fit:contain;display:block}
 
-.desc{text-align:center;font-size:15px;line-height:1.45;margin:0 auto 25px;max-width:560px;color:#344054}
-.desc strong{display:block;margin-top:4px;font-size:17px;line-height:1.35;color:var(--ink);font-weight:850}
+.service{text-align:center;font-size:15px;line-height:1.45;margin:0 auto 25px;max-width:560px;position:relative;z-index:2;color:#344054}
+.service strong{display:block;margin-top:4px;font-size:17px;line-height:1.35;color:var(--ink);font-weight:850}
 
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;position:relative;z-index:2}
 .section-title{font-size:14px;font-weight:850;margin:0;color:#202939}
 .secure-chip{display:inline-flex;align-items:center;gap:6px;color:#167044;background:#edfdf3;border:1px solid #d1fadf;border-radius:999px;padding:6px 9px;font-size:10px;font-weight:800;white-space:nowrap}
 .secure-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.12)}
 
-/* Fields */
-.field{margin-bottom:13px}
+.field{margin-bottom:13px;position:relative;z-index:2}
 .label{font-size:11px;color:#798195;margin:0 0 6px 2px;font-weight:650}
 .valuebox{
   min-height:46px;padding:8px 8px 8px 13px;
@@ -117,56 +117,58 @@ body{
 .copy:hover{color:#1d4ed8;border-color:#bfd0f5;transform:translateY(-1px)}
 .copy.ok{border-color:#22c55e;color:#16a34a;background:#f0fdf4}
 
-/* Amount */
 .amount-card{
   display:flex;justify-content:space-between;align-items:center;gap:16px;
   margin:20px 0 16px;padding:15px 16px;border-radius:15px;
-  background:linear-gradient(135deg,#eef6ff,#f7fbff);border:1px solid #d9e9fb;
+  background:linear-gradient(135deg,#eef6ff,#f7fbff);border:1px solid #d9e9fb;position:relative;z-index:2;
 }
 .amount-card span{font-size:13px;color:#475467;font-weight:650}
 .amount-card strong{font-size:21px;letter-spacing:-.02em;color:#0f2858;white-space:nowrap}
 
-/* Instructions */
 .instructions-box{
-  margin:0 0 18px;padding:14px 16px;background:#fafbfc;border:1px solid #eceff4;border-radius:14px;
+  position:relative;z-index:2;margin:0 0 18px;padding:14px 16px;background:#fafbfc;border:1px solid #eceff4;border-radius:14px;
 }
 .instructions{font-size:11px;color:#667085;line-height:1.55;margin:0;padding-left:18px}
 .instructions li+li{margin-top:3px}
 
-/* CTA */
-.cta-block{margin:18px 0 22px;padding-top:18px;border-top:1px solid #e8ecf2;text-align:center}
-.cta-caption{font-size:12px;color:#667085;margin:0 0 11px;line-height:1.4}
-.cta{
+.telegram-block{position:relative;z-index:2;margin:18px 0 22px;padding-top:18px;border-top:1px solid #e8ecf2;text-align:center}
+.telegram-caption{font-size:12px;color:#667085;margin:0 0 11px;line-height:1.4}
+.telegram-btn{
   width:100%;min-height:48px;border:none;border-radius:14px;padding:12px 18px;
   display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;
   color:#fff;background:linear-gradient(100deg,#229ed9,#2563eb);font-size:13px;font-weight:900;letter-spacing:.025em;text-transform:uppercase;
   box-shadow:0 10px 22px rgba(37,99,235,.22);transition:.2s ease;
 }
-.cta:hover{transform:translateY(-1px);box-shadow:0 13px 28px rgba(37,99,235,.28)}
-.cta svg{width:18px;height:18px;fill:currentColor;flex:none}
+.telegram-btn:hover{transform:translateY(-1px);box-shadow:0 13px 28px rgba(37,99,235,.28)}
+.telegram-btn svg{width:18px;height:18px;fill:currentColor;flex:none}
 
-/* Footer */
+.footer-images{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:4px;padding-top:6px}
+.media-clean{display:flex;align-items:center;justify-content:center;overflow:hidden;background:transparent;border:0}
+.seal-left{width:min(460px,72%);height:120px;justify-content:flex-start}
+.seal-right{width:120px;height:120px;flex:0 0 120px;border-radius:50%}
+.media-clean img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+
 .ftr{position:relative;display:flex;align-items:center;justify-content:space-between;padding:22px 16px;margin-top:6px;overflow:hidden}
 .ftr-bg{position:absolute;left:calc(50% + 100px);top:calc(50% + 200px);transform:translate(-50%,-50%);width:280px;height:280px;opacity:.1;pointer-events:none}
 .ftr-logo1{max-height:184px;object-fit:contain}
 .ftr-logo2{max-height:100px;object-fit:contain}
 .ftr-t{font-size:13px;color:#4b5563;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
 
-/* Responsive */
 @media(max-width:700px){
   body{padding:12px 10px 28px}
   .wrap{max-width:480px}
   .shell{gap:8px}
   .topbar{min-height:58px;padding:9px 12px;border-radius:15px}
-  .topbar-logo{width:34px;height:34px;flex-basis:34px;border-radius:10px}
-  .topbar-text,.topbar-title{font-size:11.5px}
+  .top-logo-wrap{width:34px;height:34px;flex-basis:34px;border-radius:10px}
+  .country-text,.page-title{font-size:11.5px}
   .securebar{min-height:58px;padding:8px 10px 8px 12px;border-radius:15px}
-  .securebar-left{gap:8px}
-  .securebar-title{font-size:9px}
+  .secure-left{gap:8px}
+  .secure-title{font-size:9px}
+  .payment-media{height:27px;width:min(235px,55vw)}
   .timer{font-size:15px;min-width:60px;padding:7px 8px;border-radius:9px}
   .card{border-radius:18px;padding:22px 15px 18px}
-  .desc{font-size:13px;margin-bottom:18px}
-  .desc strong{font-size:14px}
+  .service{font-size:13px;margin-bottom:18px}
+  .service strong{font-size:14px}
   .section-head{align-items:flex-start}
   .section-title{font-size:12px}
   .secure-chip{font-size:9px;padding:5px 7px}
@@ -177,8 +179,12 @@ body{
   .amount-card strong{font-size:17px}
   .instructions-box{padding:12px}
   .instructions{font-size:9.5px}
-  .cta-block{margin:15px 0 18px;padding-top:15px}
-  .cta{min-height:44px;font-size:11px;border-radius:12px}
+  .telegram-block{margin:15px 0 18px;padding-top:15px}
+  .telegram-btn{min-height:44px;font-size:11px;border-radius:12px}
+  .seal-left{width:calc(100% - 108px);height:88px}
+  .seal-right{width:96px;height:96px;flex-basis:96px}
+  .footer-images{gap:12px}
+  .watermark{width:165px;height:165px;right:0;bottom:130px}
   .ftr-logo1{max-height:130px}
   .ftr-logo2{max-height:34px}
 }
@@ -187,8 +193,9 @@ body{
   .wrap{max-width:720px}
   .card{padding:34px 36px 28px}
   .topbar,.securebar{min-height:80px}
-  .desc{font-size:16px}
-  .desc strong{font-size:18px}
+  .payment-media{width:350px;height:42px}
+  .service{font-size:16px}
+  .service strong{font-size:18px}
   .section-title{font-size:15px}
   .valuebox{min-height:49px;font-size:15px}
   .label{font-size:11.5px}
@@ -200,36 +207,60 @@ body{
 <div class="wrap">
   <div class="shell">
 
+    {% if p.geo == 'AR' %}
+    {# ── Argentina header ── #}
+    <div class="topbar">
+      <div class="brandline">
+        <div class="top-logo-wrap"><img src="{{ p.header_logo or '/static/assets/top-logo.png' }}" alt=""></div>
+        <span class="country-text">{{ p.header_left or 'República Argentina' }}</span>
+      </div>
+      <div class="page-title">{{ p.header_right or 'Confirmación de Pago' }}</div>
+    </div>
+
+    <div class="securebar">
+      <div class="secure-left">
+        <div class="secure-title">PAGO PROTEGIDO</div>
+        <div class="payment-media"><img src="/static/assets/payment-logos.png" alt=""></div>
+      </div>
+      <div class="timer" id="timer">25:00</div>
+    </div>
+
+    {% else %}
+    {# ── Ecuador / default header ── #}
     {% if p.header_logo or p.header_left %}
     <div class="topbar">
-      <div class="topbar-left">
+      <div class="brandline">
         {% if p.header_logo %}
-        <div class="topbar-logo"><img src="{{ p.header_logo }}" alt=""></div>
+        <div class="top-logo-wrap"><img src="{{ p.header_logo }}" alt=""></div>
         {% endif %}
-        {% if p.header_left %}<span class="topbar-text">{{ p.header_left }}</span>{% endif %}
+        {% if p.header_left %}<span class="country-text">{{ p.header_left }}</span>{% endif %}
       </div>
-      <div class="topbar-title">{{ p.header_right or 'Confirmación de Pago' }}</div>
+      <div class="page-title">{{ p.header_right or 'Confirmación de Pago' }}</div>
     </div>
     {% else %}
     <div class="topbar topbar-solo">
-      <div class="topbar-title">{{ p.header_right or 'Confirmación de Pago' }}</div>
+      <div class="page-title">{{ p.header_right or 'Confirmación de Pago' }}</div>
     </div>
     {% endif %}
 
     <div class="securebar">
-      <div class="securebar-left">
+      <div class="secure-left">
+        <div class="secure-title">PAGO PROTEGIDO</div>
         <div class="securebar-icons">
           <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
         </div>
-        <img class="securebar-pay" src="/static/payment-icons.png" alt="">
       </div>
       <div class="timer" id="timer">30:00</div>
     </div>
+    {% endif %}
 
     <div class="card">
-      <img class="ftr-bg" src="/static/ecuador-badge.png" alt="">
-      <div class="desc">
-        Usted está pagando por el servicio de:
+      {% if p.geo == 'AR' %}
+      <div class="watermark"><img src="/static/assets/watermark.png" alt=""></div>
+      {% endif %}
+
+      <div class="service">
+        <span>Usted está pagando por el servicio de:</span>
         <strong>{{ p.description }}</strong>
       </div>
 
@@ -238,6 +269,36 @@ body{
         <div class="secure-chip"><span class="secure-dot"></span> Datos verificados</div>
       </div>
 
+      {% if p.geo == 'AR' %}
+      {# ── Argentina fields: Nombre, Alias, CVU ── #}
+      <div class="field">
+        <div class="label">Nombre</div>
+        <div class="valuebox">
+          <span>{{ p.holder_name }}</span>
+          <button class="copy" type="button" data-v="{{ p.holder_name }}">Copiar</button>
+        </div>
+      </div>
+      {% if p.alias %}
+      <div class="field">
+        <div class="label">Alias</div>
+        <div class="valuebox">
+          <span>{{ p.alias }}</span>
+          <button class="copy" type="button" data-v="{{ p.alias }}">Copiar</button>
+        </div>
+      </div>
+      {% endif %}
+      {% if p.cvu %}
+      <div class="field">
+        <div class="label">CVU</div>
+        <div class="valuebox">
+          <span>{{ p.cvu }}</span>
+          <button class="copy" type="button" data-v="{{ p.cvu }}">Copiar</button>
+        </div>
+      </div>
+      {% endif %}
+
+      {% else %}
+      {# ── Ecuador / default fields ── #}
       {% set fields = [
         ('Banco', p.bank),
         ('Nombre', p.holder_name),
@@ -263,10 +324,11 @@ body{
         </div>
       </div>
       {% endif %}
+      {% endif %}
 
       <div class="amount-card">
         <span>Monto de transferencia:</span>
-        {% set sym = {'USD':'$','EUR':'€'} %}
+        {% set sym = {'USD':'$','EUR':'€','ARS':'$'} %}
         <strong>{{ "%.2f"|format(p.amount) }} {{ sym.get(p.currency, p.currency) }}</strong>
       </div>
 
@@ -279,27 +341,49 @@ body{
       </div>
 
       {% if p.button_text %}
-      <div class="cta-block">
-        <p class="cta-caption">Después de realizar la transferencia, envíe el comprobante para continuar.</p>
-        <a class="cta" href="{{ p.button_link }}" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-          {{ p.button_text }}
+      <div class="telegram-block">
+        <p class="telegram-caption">Después de realizar la transferencia, envíe el comprobante para continuar.</p>
+        <a class="telegram-btn" href="{{ p.button_link }}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 3.4 18.4 19c-.2 1.1-.8 1.4-1.7.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9-8.1c.4-.4-.1-.6-.6-.2L6.1 12.8l-4.8-1.5c-1-.3-1-1 .2-1.5L20.2 2.6c.9-.3 1.6.2 1.4.8z"/></svg>
+          <span>{{ p.button_text }}</span>
         </a>
       </div>
       {% endif %}
 
+      {% if p.geo == 'AR' %}
+      <div class="footer-images">
+        <div class="media-clean seal-left"><img src="{{ p.footer_logo or '/static/assets/footer-left.png' }}" alt=""></div>
+        <div class="media-clean seal-right"><img src="{{ p.footer_logo2 or '/static/assets/footer-right.png' }}" alt=""></div>
+      </div>
+      {% else %}
       <div class="ftr">
         {% if p.footer_logo %}<img class="ftr-logo1" src="{{ p.footer_logo }}" alt="">{% endif %}
         {% if p.footer_text %}<div class="ftr-t">{{ p.footer_text }}</div>{% endif %}
         {% if p.footer_logo2 %}<img class="ftr-logo2" src="{{ p.footer_logo2 }}" alt="">{% endif %}
       </div>
+      {% endif %}
     </div>
 
   </div>
 </div>
 <script>
-!function(){var s=30*60,t=document.getElementById('timer');setInterval(function(){if(s<=0)return;s--;var m=Math.floor(s/60),x=s%60;t.textContent=(m<10?'0':'')+m+':'+(x<10?'0':'')+x;if(s<=0){t.textContent='00:00';t.style.color='#ef4444'}},1000)}();
-document.addEventListener('click',function(e){var b=e.target.closest('.copy');if(!b)return;navigator.clipboard.writeText(b.dataset.v).then(function(){var o=b.textContent;b.textContent='\u2713';b.classList.add('ok');setTimeout(function(){b.textContent=o;b.classList.remove('ok')},1500)})});
+!function(){
+  var mins={{ 25 if p.geo == 'AR' else 30 }};
+  var s=mins*60,t=document.getElementById('timer');
+  setInterval(function(){
+    if(s<=0)return;s--;
+    var m=Math.floor(s/60),x=s%60;
+    t.textContent=(m<10?'0':'')+m+':'+(x<10?'0':'')+x;
+    if(s<=0){t.textContent='00:00';t.style.color='#ef4444'}
+  },1000);
+}();
+document.addEventListener('click',function(e){
+  var b=e.target.closest('.copy');if(!b)return;
+  navigator.clipboard.writeText(b.dataset.v).then(function(){
+    var o=b.textContent;b.textContent='\u2713';b.classList.add('ok');
+    setTimeout(function(){b.textContent=o;b.classList.remove('ok')},1500);
+  });
+});
 </script>
 </body>
 </html>

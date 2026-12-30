@@ -128,7 +128,11 @@ async def admin_panel(request: Request):
 async def admin_create(request: Request):
     _auth(request)
     data = await _form(request)
-    for r in REQUIRED:
+    if data.get("geo") == "AR":
+        required = {"holder_name", "amount"}
+    else:
+        required = REQUIRED
+    for r in required:
         if r not in data:
             raise HTTPException(400, f"Missing: {r}")
     data["slug"] = _slug()

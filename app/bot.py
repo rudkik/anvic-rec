@@ -132,6 +132,8 @@ class NewPage(StatesGroup):
     account_type = State()
     account_number = State()
     id_number = State()
+    alias = State()
+    cvu = State()
     amount = State()
     description = State()
 
@@ -577,12 +579,22 @@ async def cb_new_geo(cb: CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data == "step_input")
 async def cb_step_input(cb: CallbackQuery, state: FSMContext):
-    await state.set_state(NewPage.bank)
-    await cb.message.edit_text(
-        "🏦 Введите <b>банк</b>:",
-        parse_mode="HTML",
-        reply_markup=cancel_kb(),
-    )
+    data = await state.get_data()
+    geo = data.get("geo", "")
+    if geo == "AR":
+        await state.set_state(NewPage.holder_name)
+        await cb.message.edit_text(
+            "👤 Введите <b>имя получателя (Nombre)</b>:",
+            parse_mode="HTML",
+            reply_markup=cancel_kb(),
+        )
+    else:
+        await state.set_state(NewPage.bank)
+        await cb.message.edit_text(
+            "🏦 Введите <b>банк</b>:",
+            parse_mode="HTML",
+            reply_markup=cancel_kb(),
+        )
     await cb.answer()
 
 
@@ -591,17 +603,29 @@ async def cb_bulk_input(cb: CallbackQuery, state: FSMContext):
     data = await state.get_data()
     geo = data.get("geo", "")
     await state.set_state(BulkPage.data)
+    if geo == "AR":
+        example = (
+            "<code>Имя: Juan Perez\n"
+            "Alias: juan.perez.mp\n"
+            "CVU: 0000003100012345678901\n"
+            "Сумма: 50000\n"
+            "Описание: Depósito inicial</code>\n\n"
+            "💡 Обязательные: Имя, CVU, Сумма"
+        )
+    else:
+        example = (
+            "<code>Банк: Pichincha\n"
+            "Имя: Juan Perez\n"
+            "Тип: ahorros\n"
+            "Счёт: 2213634596\n"
+            "Cédula: 0958374076\n"
+            "Сумма: 50.00\n"
+            "Описание: Pago por servicio</code>\n\n"
+            "💡 Обязательные: Банк, Имя, Счёт, Сумма"
+        )
     await cb.message.edit_text(
         f"📋 <b>Шаблонный ввод</b> ({db.geo_display(geo)})\n\n"
-        "Отправьте данные одним сообщением в формате:\n\n"
-        "<code>Банк: Pichincha\n"
-        "Имя: Juan Perez\n"
-        "Тип: ahorros\n"
-        "Счёт: 2213634596\n"
-        "Cédula: 0958374076\n"
-        "Сумма: 50.00\n"
-        "Описание: Pago por servicio</code>\n\n"
-        "💡 Обязательные: Банк, Имя, Счёт, Сумма",
+        f"Отправьте данные одним сообщением в формате:\n\n{example}",
         parse_mode="HTML",
         reply_markup=cancel_kb(),
     )
@@ -617,11 +641,13 @@ async def s_bulk_data(msg: Message, state: FSMContext):
     parsed = {}
     field_map = {
         "банк": "bank", "bank": "bank",
-        "имя": "holder_name", "получатель": "holder_name", "name": "holder_name",
+        "имя": "holder_name", "получатель": "holder_name", "name": "holder_name", "nombre": "holder_name",
         "тип": "account_type", "type": "account_type",
         "счёт": "account_number", "счет": "account_number", "номер": "account_number", "account": "account_number",
         "cédula": "id_number", "cedula": "id_number", "документ": "id_number",
-        "сумма": "amount", "amount": "amount",
+        "alias": "alias", "алиас": "alias",
+        "cvu": "cvu", "cbu": "cvu",
+        "сумма": "amount", "amount": "amount", "monto": "amount",
         "описание": "description", "description": "description", "desc": "description",
     }
 
@@ -636,9 +662,14 @@ async def s_bulk_data(msg: Message, state: FSMContext):
             parsed[field_map[key]] = val
 
     missing = []
-    for req, label in [("bank", "Банк"), ("holder_name", "Имя"), ("account_number", "Счёт"), ("amount", "Сумма")]:
-        if req not in parsed:
-            missing.append(label)
+    if geo == "AR":
+        for req, label in [("holder_name", "Имя"), ("cvu", "CVU"), ("amount", "Сумма")]:
+            if req not in parsed:
+                missing.append(label)
+    else:
+        for req, label in [("bank", "Банк"), ("holder_name", "Имя"), ("account_number", "Счёт"), ("amount", "Сумма")]:
+            if req not in parsed:
+                missing.append(label)
 
     if missing:
         await msg.answer(
@@ -655,9 +686,13 @@ async def s_bulk_data(msg: Message, state: FSMContext):
         await msg.answer("❌ Сумма должна быть числом. Попробуйте снова:", reply_markup=cancel_kb())
         return
 
-    parsed.setdefault("account_type", "ahorros")
+    if geo == "AR":
+        parsed.setdefault("currency", "ARS")
+        parsed.setdefault("description", "Depósito inicial para comenzar nuestra colaboración")
+    else:
+        parsed.setdefault("account_type", "ahorros")
+        parsed.setdefault("currency", "USD")
     parsed.setdefault("description", "Pago")
-    parsed.setdefault("currency", "USD")
     parsed["geo"] = geo
     parsed["slug"] = _slug()
     parsed["created_by"] = msg.from_user.id
@@ -694,17 +729,22 @@ async def s_bank(msg: Message, state: FSMContext):
 @router.message(NewPage.holder_name)
 async def s_holder(msg: Message, state: FSMContext):
     await state.update_data(holder_name=msg.text.strip())
-    await state.set_state(NewPage.account_type)
-    rows = [
-        [InlineKeyboardButton(text="💳 Ahorros (Сберегательный)", callback_data="atype:ahorros")],
-        [InlineKeyboardButton(text="💳 Corriente (Текущий)", callback_data="atype:corriente")],
-        [InlineKeyboardButton(text="❌ Отмена", callback_data="cancel")],
-    ]
-    await msg.answer(
-        "💳 Выберите <b>тип счёта</b>:",
-        parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
-    )
+    data = await state.get_data()
+    if data.get("geo") == "AR":
+        await state.set_state(NewPage.alias)
+        await msg.answer("🏷 Введите <b>Alias</b> (или «-» чтобы пропустить):", parse_mode="HTML", reply_markup=cancel_kb())
+    else:
+        await state.set_state(NewPage.account_type)
+        rows = [
+            [InlineKeyboardButton(text="💳 Ahorros (Сберегательный)", callback_data="atype:ahorros")],
+            [InlineKeyboardButton(text="💳 Corriente (Текущий)", callback_data="atype:corriente")],
+            [InlineKeyboardButton(text="❌ Отмена", callback_data="cancel")],
+        ]
+        await msg.answer(
+            "💳 Выберите <b>тип счёта</b>:",
+            parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
+        )
 
 
 @router.callback_query(F.data.startswith("atype:"))
@@ -737,6 +777,23 @@ async def s_id(msg: Message, state: FSMContext):
     await msg.answer("💰 Введите <b>сумму</b>:", parse_mode="HTML", reply_markup=cancel_kb())
 
 
+@router.message(NewPage.alias)
+async def s_alias(msg: Message, state: FSMContext):
+    val = msg.text.strip()
+    if val == "-":
+        val = ""
+    await state.update_data(alias=val)
+    await state.set_state(NewPage.cvu)
+    await msg.answer("🔢 Введите <b>CVU</b>:", parse_mode="HTML", reply_markup=cancel_kb())
+
+
+@router.message(NewPage.cvu)
+async def s_cvu(msg: Message, state: FSMContext):
+    await state.update_data(cvu=msg.text.strip())
+    await state.set_state(NewPage.amount)
+    await msg.answer("💰 Введите <b>сумму</b>:", parse_mode="HTML", reply_markup=cancel_kb())
+
+
 @router.message(NewPage.amount)
 async def s_amount(msg: Message, state: FSMContext):
     try:
@@ -757,7 +814,10 @@ async def s_desc(msg: Message, state: FSMContext):
         desc = "Pago"
     data["description"] = desc
     data["slug"] = _slug()
-    data.setdefault("currency", "USD")
+    if data.get("geo") == "AR":
+        data.setdefault("currency", "ARS")
+    else:
+        data.setdefault("currency", "USD")
     data["created_by"] = msg.from_user.id
     page = await db.create_page(data)
     await state.clear()
@@ -1174,8 +1234,8 @@ def _page_summary(data: dict) -> str:
     for key, label in [
         ("bank", "Банк"), ("holder_name", "Получатель"),
         ("account_type", "Тип"), ("account_number", "Счёт"),
-        ("id_number", "Cédula"), ("amount", "Сумма"),
-        ("currency", "Валюта"), ("description", "Описание"),
+        ("id_number", "Cédula"), ("alias", "Alias"), ("cvu", "CVU"),
+        ("amount", "Сумма"), ("currency", "Валюта"), ("description", "Описание"),
     ]:
         if data.get(key):
             parts.append(f"{label}: {data[key]}")
