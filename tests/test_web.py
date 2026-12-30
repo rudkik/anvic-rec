@@ -148,12 +148,12 @@ async def test_admin_update_page(auth_client):
     resp = await auth_client.post(f"/admin/update/{page['id']}", data={
         "bank": "NewBank", "holder_name": "NewH",
         "account_number": "1", "amount": "20",
-        "geo": "CO",
+        "geo": "AR",
     }, follow_redirects=False)
     assert resp.status_code == 303
     updated = await db.get_page_by_id(page["id"])
     assert updated["bank"] == "NewBank"
-    assert updated["geo"] == "CO"
+    assert updated["geo"] == "AR"
 
 
 @pytest.mark.asyncio
@@ -185,13 +185,13 @@ async def test_admin_delete_page(auth_client):
 @pytest.mark.asyncio
 async def test_admin_preset_create(auth_client):
     resp = await auth_client.post("/admin/preset/create", data={
-        "name": "MyPreset", "bank": "PresetBank", "geo": "MX",
+        "name": "MyPreset", "bank": "PresetBank", "geo": "ZA",
     }, follow_redirects=False)
     assert resp.status_code == 303
     presets = await db.list_presets()
     assert len(presets) == 1
     assert presets[0]["name"] == "MyPreset"
-    assert presets[0]["geo"] == "MX"
+    assert presets[0]["geo"] == "ZA"
 
 
 @pytest.mark.asyncio
@@ -275,7 +275,7 @@ async def test_admin_html_has_geo_select(auth_client):
     resp = await auth_client.get("/admin")
     assert 'name="geo"' in resp.text
     assert "Ecuador" in resp.text
-    assert "Colombia" in resp.text
+    assert "ЮАР" in resp.text
 
 
 @pytest.mark.asyncio

@@ -17,16 +17,9 @@ ALLOWED_FIELDS = frozenset({
 PRESET_FIELDS = ALLOWED_FIELDS - {"amount", "is_active"}
 
 GEO_LIST = [
-    ("EC", "🇪🇨", "Ecuador"),
-    ("CO", "🇨🇴", "Colombia"),
-    ("PE", "🇵🇪", "Peru"),
-    ("MX", "🇲🇽", "México"),
+    ("ZA", "🇿🇦", "ЮАР"),
     ("AR", "🇦🇷", "Argentina"),
-    ("CL", "🇨🇱", "Chile"),
-    ("BR", "🇧🇷", "Brasil"),
-    ("PA", "🇵🇦", "Panamá"),
-    ("UY", "🇺🇾", "Uruguay"),
-    ("BO", "🇧🇴", "Bolivia"),
+    ("EC", "🇪🇨", "Ecuador"),
 ]
 
 GEO_MAP = {code: (flag, name) for code, flag, name in GEO_LIST}

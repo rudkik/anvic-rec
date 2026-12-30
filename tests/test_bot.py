@@ -112,18 +112,18 @@ def test_main_menu_kb_handler():
 def test_geo_kb_all():
     kb = bot.geo_kb("prefix")
     rows = kb.inline_keyboard
-    assert len(rows) == 11  # 10 geo + 1 back
+    assert len(rows) == 4  # 3 geo + 1 back
     assert rows[-1][0].callback_data == "menu"
-    assert rows[0][0].callback_data == "prefix:EC"
+    assert rows[0][0].callback_data == "prefix:ZA"
 
 
 def test_geo_kb_filtered():
-    kb = bot.geo_kb("x", allowed_geos=["EC", "MX"])
+    kb = bot.geo_kb("x", allowed_geos=["EC", "AR"])
     rows = kb.inline_keyboard
     assert len(rows) == 3  # 2 geo + 1 back
     cbs = [row[0].callback_data for row in rows[:-1]]
     assert "x:EC" in cbs
-    assert "x:MX" in cbs
+    assert "x:AR" in cbs
 
 
 def test_geo_kb_empty_filter():

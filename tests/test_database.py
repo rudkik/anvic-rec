@@ -41,7 +41,7 @@ async def test_init_db_idempotent():
 # ── GEO helpers ──
 
 def test_geo_list_has_entries():
-    assert len(db.GEO_LIST) >= 10
+    assert len(db.GEO_LIST) >= 3
 
 
 def test_geo_map_matches_list():
@@ -52,7 +52,7 @@ def test_geo_map_matches_list():
 
 def test_geo_display_known():
     assert db.geo_display("EC") == "🇪🇨 Ecuador"
-    assert db.geo_display("CO") == "🇨🇴 Colombia"
+    assert db.geo_display("ZA") == "🇿🇦 ЮАР"
 
 
 def test_geo_display_unknown():
@@ -100,7 +100,7 @@ async def test_add_admin_upserts():
 async def test_remove_admin_cleans_geo():
     await db.add_admin(555, "eve", role="handler")
     await db.add_geo_access(555, "EC")
-    await db.add_geo_access(555, "CO")
+    await db.add_geo_access(555, "AR")
     assert len(await db.get_geo_access(555)) == 2
     await db.remove_admin(555)
     assert await db.is_admin(555) is False
@@ -132,9 +132,9 @@ async def test_list_admins_by_role():
 @pytest.mark.asyncio
 async def test_add_get_geo_access():
     await db.add_geo_access(100, "EC")
-    await db.add_geo_access(100, "CO")
+    await db.add_geo_access(100, "AR")
     geos = await db.get_geo_access(100)
-    assert set(geos) == {"EC", "CO"}
+    assert set(geos) == {"EC", "AR"}
 
 
 @pytest.mark.asyncio
@@ -148,19 +148,19 @@ async def test_add_geo_access_idempotent():
 @pytest.mark.asyncio
 async def test_remove_geo_access():
     await db.add_geo_access(100, "EC")
-    await db.add_geo_access(100, "CO")
+    await db.add_geo_access(100, "AR")
     await db.remove_geo_access(100, "EC")
     geos = await db.get_geo_access(100)
-    assert geos == ["CO"]
+    assert geos == ["AR"]
 
 
 @pytest.mark.asyncio
 async def test_set_geo_access_replaces():
     await db.add_geo_access(100, "EC")
-    await db.add_geo_access(100, "CO")
-    await db.set_geo_access(100, ["MX", "BR"])
+    await db.add_geo_access(100, "AR")
+    await db.set_geo_access(100, ["ZA", "EC"])
     geos = await db.get_geo_access(100)
-    assert set(geos) == {"MX", "BR"}
+    assert set(geos) == {"ZA", "EC"}
 
 
 @pytest.mark.asyncio
@@ -251,7 +251,7 @@ async def test_list_presets():
 @pytest.mark.asyncio
 async def test_list_presets_by_geo():
     await db.create_preset({"name": "EC1", "bank": "X", "geo": "EC"})
-    await db.create_preset({"name": "CO1", "bank": "Y", "geo": "CO"})
+    await db.create_preset({"name": "AR1", "bank": "Y", "geo": "AR"})
     await db.create_preset({"name": "NoGeo", "bank": "Z"})
     ec = await db.list_presets_by_geo("EC")
     assert len(ec) == 1
@@ -349,7 +349,7 @@ async def test_list_pages():
 @pytest.mark.asyncio
 async def test_list_pages_by_geo():
     await db.create_page({"slug": "g1", "bank": "B", "holder_name": "H", "account_number": "1", "amount": 1.0, "geo": "EC"})
-    await db.create_page({"slug": "g2", "bank": "B", "holder_name": "H", "account_number": "2", "amount": 2.0, "geo": "CO"})
+    await db.create_page({"slug": "g2", "bank": "B", "holder_name": "H", "account_number": "2", "amount": 2.0, "geo": "AR"})
     ec_pages = await db.list_pages_by_geo("EC")
     assert len(ec_pages) == 1
     assert ec_pages[0]["slug"] == "g1"
