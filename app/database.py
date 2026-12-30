@@ -11,9 +11,32 @@ ALLOWED_FIELDS = frozenset({
     "header_logo", "header_left", "header_right",
     "button_text", "button_link",
     "footer_logo", "footer_text", "footer_logo2",
+    "geo",
 })
 
 PRESET_FIELDS = ALLOWED_FIELDS - {"amount", "is_active"}
+
+GEO_LIST = [
+    ("EC", "🇪🇨", "Ecuador"),
+    ("CO", "🇨🇴", "Colombia"),
+    ("PE", "🇵🇪", "Peru"),
+    ("MX", "🇲🇽", "México"),
+    ("AR", "🇦🇷", "Argentina"),
+    ("CL", "🇨🇱", "Chile"),
+    ("BR", "🇧🇷", "Brasil"),
+    ("PA", "🇵🇦", "Panamá"),
+    ("UY", "🇺🇾", "Uruguay"),
+    ("BO", "🇧🇴", "Bolivia"),
+]
+
+GEO_MAP = {code: (flag, name) for code, flag, name in GEO_LIST}
+
+
+def geo_display(code: str) -> str:
+    if code and code in GEO_MAP:
+        flag, name = GEO_MAP[code]
+        return f"{flag} {name}"
+    return code or ""
 
 
 async def init_db():
@@ -33,6 +56,8 @@ async def init_db():
                 currency TEXT NOT NULL DEFAULT 'USD',
                 description TEXT NOT NULL DEFAULT 'Pago',
                 is_active INTEGER NOT NULL DEFAULT 1,
+                geo TEXT DEFAULT '',
+                created_by INTEGER,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
@@ -45,6 +70,8 @@ async def init_db():
             "footer_logo TEXT DEFAULT ''",
             "footer_text TEXT DEFAULT ''",
             "footer_logo2 TEXT DEFAULT ''",
+            "geo TEXT DEFAULT ''",
+            "created_by INTEGER",
         ]:
             try:
                 await conn.execute(f"ALTER TABLE pages ADD COLUMN {col}")
@@ -61,6 +88,7 @@ async def init_db():
                 id_number TEXT DEFAULT '',
                 currency TEXT NOT NULL DEFAULT 'USD',
                 description TEXT NOT NULL DEFAULT 'Pago',
+                geo TEXT DEFAULT '',
                 header_logo TEXT DEFAULT '',
                 header_left TEXT DEFAULT '',
                 header_right TEXT DEFAULT '',
@@ -71,13 +99,24 @@ async def init_db():
                 footer_logo2 TEXT DEFAULT ''
             )
         """)
+        try:
+            await conn.execute("ALTER TABLE presets ADD COLUMN geo TEXT DEFAULT ''")
+        except Exception:
+            pass
+
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS bot_admins (
                 user_id INTEGER PRIMARY KEY,
                 username TEXT DEFAULT '',
+                role TEXT NOT NULL DEFAULT 'handler',
                 added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        try:
+            await conn.execute("ALTER TABLE bot_admins ADD COLUMN role TEXT NOT NULL DEFAULT 'handler'")
+        except Exception:
+            pass
+
         await conn.execute("""
             CREATE TABLE IF NOT EXISTS access_codes (
                 code TEXT PRIMARY KEY,
@@ -86,15 +125,40 @@ async def init_db():
                 used_at TIMESTAMP
             )
         """)
+
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS geo_access (
+                user_id INTEGER NOT NULL,
+                geo TEXT NOT NULL,
+                PRIMARY KEY (user_id, geo)
+            )
+        """)
+
+        await conn.execute("""
+            CREATE TABLE IF NOT EXISTS requisite_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                page_id INTEGER,
+                user_id INTEGER,
+                username TEXT DEFAULT '',
+                full_name TEXT DEFAULT '',
+                action TEXT NOT NULL DEFAULT 'create',
+                old_data TEXT DEFAULT '',
+                new_data TEXT DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
         await conn.commit()
 
 
-async def add_admin(user_id: int, username: str = "") -> None:
+# ── Admins ──
+
+async def add_admin(user_id: int, username: str = "", role: str = "handler") -> None:
     async with aiosqlite.connect(DB_PATH) as conn:
         await conn.execute(
-            "INSERT INTO bot_admins (user_id, username) VALUES (?, ?) "
-            "ON CONFLICT(user_id) DO UPDATE SET username = excluded.username",
-            (user_id, username),
+            "INSERT INTO bot_admins (user_id, username, role) VALUES (?, ?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET username = excluded.username, role = excluded.role",
+            (user_id, username, role),
         )
         await conn.commit()
 
@@ -102,6 +166,7 @@ async def add_admin(user_id: int, username: str = "") -> None:
 async def remove_admin(user_id: int) -> None:
     async with aiosqlite.connect(DB_PATH) as conn:
         await conn.execute("DELETE FROM bot_admins WHERE user_id = ?", (user_id,))
+        await conn.execute("DELETE FROM geo_access WHERE user_id = ?", (user_id,))
         await conn.commit()
 
 
@@ -111,12 +176,71 @@ async def is_admin(user_id: int) -> bool:
             return await cur.fetchone() is not None
 
 
+async def get_role(user_id: int) -> str | None:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        async with conn.execute("SELECT role FROM bot_admins WHERE user_id = ?", (user_id,)) as cur:
+            row = await cur.fetchone()
+            return row[0] if row else None
+
+
+async def set_role(user_id: int, role: str) -> None:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        await conn.execute("UPDATE bot_admins SET role = ? WHERE user_id = ?", (role, user_id))
+        await conn.commit()
+
+
 async def list_admins() -> list[dict]:
     async with aiosqlite.connect(DB_PATH) as conn:
         conn.row_factory = aiosqlite.Row
-        async with conn.execute("SELECT * FROM bot_admins ORDER BY added_at") as cur:
+        async with conn.execute("SELECT * FROM bot_admins ORDER BY role, added_at") as cur:
             return [dict(r) for r in await cur.fetchall()]
 
+
+async def list_admins_by_role(role: str) -> list[dict]:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        conn.row_factory = aiosqlite.Row
+        async with conn.execute("SELECT * FROM bot_admins WHERE role = ? ORDER BY added_at", (role,)) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+# ── GEO Access ──
+
+async def set_geo_access(user_id: int, geos: list[str]) -> None:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        await conn.execute("DELETE FROM geo_access WHERE user_id = ?", (user_id,))
+        for geo in geos:
+            await conn.execute(
+                "INSERT OR IGNORE INTO geo_access (user_id, geo) VALUES (?, ?)",
+                (user_id, geo),
+            )
+        await conn.commit()
+
+
+async def add_geo_access(user_id: int, geo: str) -> None:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        await conn.execute(
+            "INSERT OR IGNORE INTO geo_access (user_id, geo) VALUES (?, ?)",
+            (user_id, geo),
+        )
+        await conn.commit()
+
+
+async def remove_geo_access(user_id: int, geo: str) -> None:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        await conn.execute(
+            "DELETE FROM geo_access WHERE user_id = ? AND geo = ?",
+            (user_id, geo),
+        )
+        await conn.commit()
+
+
+async def get_geo_access(user_id: int) -> list[str]:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        async with conn.execute("SELECT geo FROM geo_access WHERE user_id = ?", (user_id,)) as cur:
+            return [r[0] for r in await cur.fetchall()]
+
+
+# ── Access Codes ──
 
 async def create_code(code: str) -> None:
     async with aiosqlite.connect(DB_PATH) as conn:
@@ -134,6 +258,23 @@ async def redeem_code(code: str, user_id: int) -> bool:
         await conn.commit()
         return cur.rowcount > 0
 
+
+# ── Requisite Log ──
+
+async def log_requisite_change(
+    page_id: int, user_id: int, username: str, full_name: str,
+    action: str, old_data: str = "", new_data: str = "",
+) -> None:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        await conn.execute(
+            "INSERT INTO requisite_log (page_id, user_id, username, full_name, action, old_data, new_data) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (page_id, user_id, username, full_name, action, old_data, new_data),
+        )
+        await conn.commit()
+
+
+# ── Presets ──
 
 async def create_preset(data: dict) -> dict:
     data = {k: v for k, v in data.items() if k in PRESET_FIELDS | {"name"}}
@@ -162,6 +303,13 @@ async def list_presets() -> list[dict]:
             return [dict(r) for r in await cur.fetchall()]
 
 
+async def list_presets_by_geo(geo: str) -> list[dict]:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        conn.row_factory = aiosqlite.Row
+        async with conn.execute("SELECT * FROM presets WHERE geo = ? ORDER BY name", (geo,)) as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
 async def update_preset(preset_id: int, data: dict) -> dict | None:
     data = {k: v for k, v in data.items() if k in PRESET_FIELDS | {"name"}}
     if not data:
@@ -183,8 +331,10 @@ async def delete_preset(preset_id: int):
         await conn.commit()
 
 
+# ── Pages ──
+
 async def create_page(data: dict) -> dict:
-    data = {k: v for k, v in data.items() if k in ALLOWED_FIELDS | {"slug"}}
+    data = {k: v for k, v in data.items() if k in ALLOWED_FIELDS | {"slug", "created_by"}}
     cols = list(data.keys())
     vals = ", ".join(f":{c}" for c in cols)
     async with aiosqlite.connect(DB_PATH) as conn:
@@ -215,6 +365,13 @@ async def list_pages() -> list[dict]:
     async with aiosqlite.connect(DB_PATH) as conn:
         conn.row_factory = aiosqlite.Row
         async with conn.execute("SELECT * FROM pages ORDER BY created_at DESC") as cur:
+            return [dict(r) for r in await cur.fetchall()]
+
+
+async def list_pages_by_geo(geo: str) -> list[dict]:
+    async with aiosqlite.connect(DB_PATH) as conn:
+        conn.row_factory = aiosqlite.Row
+        async with conn.execute("SELECT * FROM pages WHERE geo = ? ORDER BY created_at DESC", (geo,)) as cur:
             return [dict(r) for r in await cur.fetchall()]
 
 

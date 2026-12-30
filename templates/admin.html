@@ -81,6 +81,14 @@ summary:hover{color:#333}
             <option value="EUR">EUR (&euro;)</option>
           </select>
         </div>
+        <div class="fg"><label>🌍 ГЕО</label>
+          <select name="geo">
+            <option value="">— Без ГЕО —</option>
+            {% for code, flag, name in geo_list %}
+            <option value="{{ code }}">{{ flag }} {{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
         <div class="fg w"><label>Описание</label><input name="description" value="Pago" placeholder="Описание платежа"></div>
       </div>
 
@@ -157,6 +165,14 @@ summary:hover{color:#333}
               <option value="EUR">EUR (€)</option>
             </select>
           </div>
+          <div class="fg"><label>🌍 ГЕО</label>
+            <select name="geo">
+              <option value="">— Без ГЕО —</option>
+              {% for code, flag, name in geo_list %}
+              <option value="{{ code }}">{{ flag }} {{ name }}</option>
+              {% endfor %}
+            </select>
+          </div>
           <div class="fg w"><label>Описание</label><input name="description" placeholder="Pago"></div>
         </div>
         <details>
@@ -185,11 +201,12 @@ summary:hover{color:#333}
     {% if pages %}
     <div style="overflow-x:auto">
     <table>
-      <thead><tr><th></th><th>Получатель</th><th>Банк</th><th>Сумма</th><th>Ссылка</th><th>Действия</th></tr></thead>
+      <thead><tr><th></th><th>ГЕО</th><th>Получатель</th><th>Банк</th><th>Сумма</th><th>Ссылка</th><th>Действия</th></tr></thead>
       <tbody>
       {% for p in pages %}
       <tr>
         <td><span class="dot {{ 'on' if p.is_active else 'off' }}"></span></td>
+        <td>{% for code, flag, name in geo_list %}{% if code == p.geo %}{{ flag }}{% endif %}{% endfor %}</td>
         <td>{{ p.holder_name }}</td>
         <td>{{ p.bank }}</td>
         <td>{{ "%.2f"|format(p.amount) }} {{ p.currency }}</td>
@@ -221,7 +238,7 @@ summary:hover{color:#333}
 <script>
 var P={{ pages|tojson }};
 var T={{ presets|tojson }};
-var FILL=['bank','holder_name','account_type','account_number','id_number','currency','description',
+var FILL=['bank','holder_name','account_type','account_number','id_number','currency','description','geo',
   'header_logo','header_left','header_right','button_text','button_link','footer_logo','footer_text','footer_logo2'];
 
 function _fill(f,d,keys){

@@ -11,7 +11,9 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from . import database as db
+from .bot import notify_web_creation, notify_web_change, _page_summary
 
+SUPERADMIN_IDS = {int(x) for x in os.getenv("ADMIN_CHAT_ID", "").split(",") if x.strip()}
 ADMIN_USER = os.getenv("ADMIN_USER", "admin")
 ADMIN_PASS = os.getenv("ADMIN_PASS", "admin")
 ADMIN_KEY = os.getenv("ADMIN_KEY", "change-me")
@@ -75,14 +77,14 @@ async def payment_page(request: Request, slug: str):
     page = await db.get_page(slug)
     if not page:
         raise HTTPException(404)
-    return templates.TemplateResponse("payment.html", {"request": request, "p": page})
+    return templates.TemplateResponse(request, "payment.html", {"p": page})
 
 
 # --- Auth ---
 
 @app.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
-    return templates.TemplateResponse("login.html", {"request": request, "error": ""})
+    return templates.TemplateResponse(request, "login.html", {"error": ""})
 
 
 @app.post("/login")
@@ -96,7 +98,7 @@ async def login_submit(request: Request):
         resp = RedirectResponse("/admin", 303)
         resp.set_cookie("session", token, httponly=True, samesite="lax", max_age=86400)
         return resp
-    return templates.TemplateResponse("login.html", {"request": request, "error": "Неверный логин или пароль"})
+    return templates.TemplateResponse(request, "login.html", {"error": "Неверный логин или пароль"})
 
 
 @app.get("/logout")
@@ -116,9 +118,9 @@ async def admin_panel(request: Request):
     _auth(request)
     pages = await db.list_pages()
     presets = await db.list_presets()
-    return templates.TemplateResponse("admin.html", {
-        "request": request, "pages": pages, "presets": presets,
-        "base_url": BASE_URL,
+    return templates.TemplateResponse(request, "admin.html", {
+        "pages": pages, "presets": presets,
+        "base_url": BASE_URL, "geo_list": db.GEO_LIST,
     })
 
 
@@ -130,15 +132,24 @@ async def admin_create(request: Request):
         if r not in data:
             raise HTTPException(400, f"Missing: {r}")
     data["slug"] = _slug()
-    await db.create_page(data)
+    page = await db.create_page(data)
+    link = f"{BASE_URL}/p/{data['slug']}"
+    geo = data.get("geo", "")
+    await notify_web_creation(page or data, link, geo)
     return RedirectResponse("/admin", 303)
 
 
 @app.post("/admin/update/{page_id}")
 async def admin_update(page_id: int, request: Request):
     _auth(request)
+    old_page = await db.get_page_by_id(page_id)
     data = await _form(request, skip_empty=False)
-    await db.update_page(page_id, data)
+    new_page = await db.update_page(page_id, data)
+    if old_page and new_page:
+        old_summary = _page_summary(old_page)
+        new_summary = _page_summary(new_page)
+        if old_summary != new_summary:
+            await notify_web_change(new_page, old_summary, new_summary)
     return RedirectResponse("/admin", 303)
 
 
